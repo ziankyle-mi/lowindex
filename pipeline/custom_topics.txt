@@ -1,0 +1,43 @@
+# Extra manual topics for lowindex (1 Wikipedia article title per line)
+# Lines starting with # are ignored.
+
+Albert Einstein
+Ada Lovelace
+Alan Turing
+Marie Curie
+Nikola Tesla
+Leonardo da Vinci
+Solar System
+General relativity
+Quantum mechanics
+DNA
+Photosynthesis
+Plate tectonics
+Information theory
+Internet
+Linux
+World War II
+Renaissance
+Printing press
+Industrial Revolution
+Ancient Greece
+Roman Empire
+Philosophy
+Stoicism
+Typography
+Minimalism
+Mount Everest
+Pacific Ocean
+Mathematics
+Prime number
+Pythagorean theorem
+Climate change
+Gravity
+Black hole
+Evolution
+Antibiotic
+Vaccine
+Steam engine
+Semiconductor
+Silicon
+Chess

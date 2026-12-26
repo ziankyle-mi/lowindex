@@ -1,0 +1,32 @@
+# Android / Gradle
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+*.iml
+.idea/
+
+# Python pipeline
+pipeline/.venv/
+pipeline/__pycache__/
+pipeline/out/
+*.pyc
+.env*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local agent / planning scratch
+.agents/
+.agent/
+.claude/
+.gemini/
+EXECUTE_PROMPT.md
+PLAN.md
+references/
