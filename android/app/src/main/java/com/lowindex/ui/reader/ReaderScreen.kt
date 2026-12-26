@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -85,6 +86,7 @@ fun ReaderScreen(
     var expandedOutlines by remember(article.slug) {
         mutableStateOf<Set<Int>>(if (article.outline.isNotEmpty()) setOf(0) else emptySet())
     }
+    var showAllFacts by remember(article.slug) { mutableStateOf(false) }
 
     LaunchedEffect(article.slug, viewMode) {
         listState.scrollToItem(0)
@@ -95,17 +97,16 @@ fun ReaderScreen(
             .fillMaxSize()
             .background(palette.background),
     ) {
-        // Sticky Swiss Ledger Top Bar (48dp touch targets, inline Brief/Full, Jump, Bookmark)
-        Row(
+        // Sticky Swiss Ledger Top Bar (dead-centered Brief/Full switcher, flush bottom underline)
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 52.dp)
+                .height(52.dp)
                 .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
                 modifier = Modifier
+                    .align(Alignment.CenterStart)
                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .clickable(role = Role.Button) {
                         tactile?.tick()
@@ -129,8 +130,11 @@ fun ReaderScreen(
             }
 
             Row(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .fillMaxHeight(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 ModeSwitchTab(
                     label = "Brief",
@@ -151,7 +155,10 @@ fun ReaderScreen(
                 )
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.align(Alignment.CenterEnd),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 if (viewMode == ReaderViewMode.FULL && article.fullSections.isNotEmpty()) {
                     Box(
                         modifier = Modifier
@@ -210,50 +217,65 @@ fun ReaderScreen(
                     .fillMaxWidth()
                     .background(palette.surface),
             ) {
-                Text(
-                    text = "JUMP TO SECTION",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.inkSecondary,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "JUMP TO SECTION · ${article.fullSections.size}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.inkSecondary,
+                    )
+                    if (article.fullSections.size > 5) {
+                        Text(
+                            text = "SCROLL ↕",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.inkMuted,
+                        )
+                    }
+                }
                 HorizontalDivider(thickness = 1.dp, color = palette.divider)
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 260.dp),
+                        .heightIn(max = 240.dp),
                 ) {
                     itemsIndexed(article.fullSections, key = { idx, s -> "jump_${idx}_${s.heading}" }) { idx, sec ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clickable(role = Role.Button) {
-                                    tactile?.tick()
-                                    onJumpMenuClose()
-                                    scope.launch {
-                                        // Item 0 in full text list is the title header; sections start at index 1
-                                        listState.animateScrollToItem(idx + 1)
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(47.dp)
+                                    .clickable(role = Role.Button) {
+                                        tactile?.tick()
+                                        onJumpMenuClose()
+                                        scope.launch {
+                                            listState.animateScrollToItem(idx + 1)
+                                        }
                                     }
-                                }
-                                .padding(horizontal = 20.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = (idx + 1).toString().padStart(2, '0'),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.accent,
-                                modifier = Modifier.width(28.dp),
-                            )
-                            Text(
-                                text = sec.heading,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = palette.ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        if (idx < article.fullSections.lastIndex) {
-                            HorizontalDivider(thickness = 1.dp, color = palette.divider)
+                                    .padding(horizontal = 20.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = (idx + 1).toString().padStart(2, '0'),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.accent,
+                                    modifier = Modifier.width(28.dp),
+                                )
+                                Text(
+                                    text = sec.heading,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = palette.ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (idx < article.fullSections.lastIndex) {
+                                HorizontalDivider(thickness = 1.dp, color = palette.divider)
+                            }
                         }
                     }
                 }
@@ -303,8 +325,9 @@ fun ReaderScreen(
             }
 
             if (viewMode == ReaderViewMode.BRIEF) {
-                // 1px-Ruled Infobox (Option A Swiss Ledger: sits cleanly below title)
+                // 1px-Ruled Infobox (capped cleanly at 5 rows initially so Lead Summary stays above the fold)
                 if (article.infobox.isNotEmpty()) {
+                    val visibleFacts = if (showAllFacts) article.infobox else article.infobox.take(5)
                     item(key = "infobox_top_rule") {
                         HorizontalDivider(
                             thickness = 1.dp,
@@ -312,7 +335,7 @@ fun ReaderScreen(
                             modifier = Modifier.padding(horizontal = 22.dp),
                         )
                     }
-                    items(article.infobox, key = { "ib_${it.label}_${it.value.hashCode()}" }) { row ->
+                    items(visibleFacts, key = { "ib_${it.label}_${it.value.hashCode()}" }) { row ->
                         Column(modifier = Modifier.padding(horizontal = 22.dp)) {
                             Row(
                                 modifier = Modifier
@@ -336,6 +359,39 @@ fun ReaderScreen(
                                 )
                             }
                             HorizontalDivider(thickness = 1.dp, color = palette.divider)
+                        }
+                    }
+                    if (article.infobox.size > 5) {
+                        item(key = "infobox_expand") {
+                            Column(modifier = Modifier.padding(horizontal = 22.dp)) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 44.dp)
+                                        .clickable(role = Role.Button) {
+                                            tactile?.tick()
+                                            showAllFacts = !showAllFacts
+                                        },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = if (showAllFacts) {
+                                            "Show fewer facts"
+                                        } else {
+                                            "Show all ${article.infobox.size} facts"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = palette.inkSecondary,
+                                    )
+                                    Text(
+                                        text = if (showAllFacts) "−" else "+",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = palette.inkSecondary,
+                                    )
+                                }
+                                HorizontalDivider(thickness = 1.dp, color = palette.divider)
+                            }
                         }
                     }
                 }
@@ -569,25 +625,27 @@ private fun ModeSwitchTab(
     onClick: () -> Unit,
 ) {
     val palette = LocalLowindexPalette.current
-    Column(
+    Box(
         modifier = Modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .fillMaxHeight()
+            .defaultMinSize(minWidth = 52.dp)
             .clickable(role = Role.Tab) { onClick() }
             .semantics { selected = active },
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
             color = if (active) palette.ink else palette.inkSecondary,
         )
-        Spacer(Modifier.height(4.dp))
-        Box(
-            modifier = Modifier
-                .width(28.dp)
-                .height(if (active) 2.dp else 0.dp)
-                .background(if (active) palette.accent else palette.background),
-        )
+        if (active) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .width(28.dp)
+                    .height(2.dp)
+                    .background(palette.accent),
+            )
+        }
     }
 }

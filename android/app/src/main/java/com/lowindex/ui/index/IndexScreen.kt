@@ -52,6 +52,8 @@ import com.lowindex.data.SavedEntry
 import com.lowindex.ui.components.LowindexIcons
 import com.lowindex.ui.theme.LocalLowindexPalette
 import com.lowindex.ui.theme.LowindexMark
+import java.text.NumberFormat
+import java.util.Locale
 
 @Composable
 fun IndexScreen(
@@ -74,6 +76,7 @@ fun IndexScreen(
 ) {
     val palette = LocalLowindexPalette.current
     val tactile = LocalTactile.current
+    val numberFmt = remember { NumberFormat.getIntegerInstance(Locale.US) }
     var searchFocused by remember { mutableStateOf(false) }
 
     Column(
@@ -119,7 +122,7 @@ fun IndexScreen(
                     Text(
                         text = "Random",
                         style = MaterialTheme.typography.labelMedium,
-                        color = palette.inkSecondary,
+                        color = palette.ink,
                     )
                 }
                 Box(
@@ -220,14 +223,14 @@ fun IndexScreen(
             color = if (searchFocused || query.isNotEmpty()) palette.ink else palette.divider,
         )
 
-        // Category Strip (pure text + 1dp vermilion underline, zero pills)
+        // Category Strip (pure text + flush 2dp vermilion underline, edge-to-edge scroll)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
+                .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            Spacer(Modifier.width(0.dp))
             categories.forEach { cat ->
                 val active = cat == selectedCategory
                 Column(
@@ -256,6 +259,7 @@ fun IndexScreen(
                     )
                 }
             }
+            Spacer(Modifier.width(0.dp))
         }
 
         HorizontalDivider(thickness = 1.dp, color = palette.divider)
@@ -326,7 +330,7 @@ fun IndexScreen(
                         color = palette.inkSecondary,
                     )
                     Text(
-                        text = "${articles.size} ${if (articles.size == 1) "ENTRY" else "ENTRIES"}",
+                        text = "${numberFmt.format(articles.size)} ${if (articles.size == 1) "ENTRY" else "ENTRIES"}",
                         style = MaterialTheme.typography.labelSmall,
                         color = palette.inkSecondary,
                     )

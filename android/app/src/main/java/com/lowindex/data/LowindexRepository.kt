@@ -51,7 +51,7 @@ class LowindexRepository(private val context: Context) {
         set.toList()
     }
 
-    suspend fun searchArticles(query: String, category: String = "All", limit: Int = 50): List<ArticleSummary> =
+    suspend fun searchArticles(query: String, category: String = "All", limit: Int = 2000): List<ArticleSummary> =
         withContext(Dispatchers.IO) {
             val core = coreDbManager.ensureReady()
             val user = userDbHelper.readableDatabase

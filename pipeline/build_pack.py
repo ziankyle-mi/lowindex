@@ -63,10 +63,21 @@ def make_session() -> requests.Session:
     return session
 
 
+PUNCT_SPACE_RE = re.compile(r"\s+([,.;:!?])")
+OPEN_PAREN_RE = re.compile(r"([(\[{])\s+")
+CLOSE_PAREN_RE = re.compile(r"\s+([)\]}])")
+ISO_DUP_DATE_RE = re.compile(r"\s*\(\s*\d{4}-\d{2}-\d{2}\s*\)")
+
+
 def clean_text(raw: str) -> str:
     text = CITATION_RE.sub("", raw)
     text = EDIT_LINK_RE.sub("", text)
     text = text.replace("\u00a0", " ").replace("\u200b", "")
+    text = WHITESPACE_RE.sub(" ", text).strip()
+    text = ISO_DUP_DATE_RE.sub("", text)
+    text = PUNCT_SPACE_RE.sub(r"\1", text)
+    text = OPEN_PAREN_RE.sub(r"\1", text)
+    text = CLOSE_PAREN_RE.sub(r"\1", text)
     text = WHITESPACE_RE.sub(" ", text).strip()
     return text
 
@@ -181,10 +192,12 @@ def extract_infobox(soup: BeautifulSoup) -> List[Dict[str, str]]:
             continue
         if len(label) > 48 or len(value) > 220:
             continue
-        if label.lower() in ("signature", "website"):
+        if label.lower() in ("signature", "website", "preceded by", "succeeded by", "monarch", "vice president", "deputy"):
+            continue
+        if any(r["label"].lower() == label.lower() for r in rows):
             continue
         rows.append({"label": label, "value": value})
-        if len(rows) >= 12:
+        if len(rows) >= 10:
             break
 
     infobox.decompose()

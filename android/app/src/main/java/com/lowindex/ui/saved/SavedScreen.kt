@@ -23,13 +23,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lowindex.core.feedback.LocalTactile
@@ -41,6 +41,7 @@ import com.lowindex.data.SavedEntry
 import com.lowindex.ui.components.LowindexIcons
 import com.lowindex.ui.theme.LocalLowindexPalette
 import com.lowindex.ui.theme.ReadingScaleSteps
+import java.text.NumberFormat
 import java.util.Locale
 
 @Composable
@@ -57,23 +58,23 @@ fun SavedScreen(
 ) {
     val palette = LocalLowindexPalette.current
     val tactile = LocalTactile.current
+    val numberFmt = remember { NumberFormat.getIntegerInstance(Locale.US) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(palette.background),
     ) {
-        // Sticky Swiss Ledger Top Bar
-        Row(
+        // Sticky Swiss Ledger Top Bar (dead-centered title above 3-column counter strip)
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 52.dp)
+                .height(52.dp)
                 .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
                 modifier = Modifier
+                    .align(Alignment.CenterStart)
                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .clickable(role = Role.Button) {
                         tactile?.tick()
@@ -99,13 +100,17 @@ fun SavedScreen(
                 text = "Saved & Settings",
                 style = MaterialTheme.typography.titleMedium,
                 color = palette.ink,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .semantics { heading() },
             )
             Text(
                 text = "v${stats?.packVersion ?: "1.0"}",
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.inkSecondary,
-                modifier = Modifier.padding(end = 8.dp),
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 8.dp),
             )
         }
 
@@ -256,7 +261,6 @@ fun SavedScreen(
                             InlineOption(
                                 label = label,
                                 active = isSelected,
-                                accentWhenActive = true,
                                 onClick = {
                                     tactile?.tick()
                                     onUpdatePrefs(prefs.copy(fontScale = scale))
@@ -376,22 +380,26 @@ fun SavedScreen(
                     Column(modifier = Modifier.fillMaxWidth()) {
                         LedgerRow(
                             left = "pack_core.db",
-                            right = "${stats.coreArticleCount} arts · ${formatBytes(stats.coreDbBytes)}",
+                            right = "${numberFmt.format(stats.coreArticleCount)} entries · ${formatBytes(stats.coreDbBytes)}",
+                            monoLabel = true,
                         )
                         HorizontalDivider(thickness = 1.dp, color = palette.divider)
                         LedgerRow(
                             left = "user_data.db",
-                            right = "${stats.cachedArticleCount} cached · ${formatBytes(stats.userDbBytes)}",
+                            right = "${numberFmt.format(stats.cachedArticleCount)} cached · ${formatBytes(stats.userDbBytes)}",
+                            monoLabel = true,
                         )
                         HorizontalDivider(thickness = 1.dp, color = palette.divider)
                         LedgerRow(
                             left = "Search engine",
                             right = if (stats.fts5Enabled) "SQLite FTS5" else "SQLite LIKE",
+                            monoLabel = false,
                         )
                         HorizontalDivider(thickness = 1.dp, color = palette.divider)
                         LedgerRow(
                             left = "Pack built",
                             right = "v${stats.packVersion} · ${stats.builtAt}",
+                            monoLabel = false,
                         )
                         HorizontalDivider(thickness = 1.dp, color = palette.divider)
                     }
@@ -497,34 +505,35 @@ private fun PrefSwitchRow(
 private fun InlineOption(
     label: String,
     active: Boolean,
-    accentWhenActive: Boolean = false,
     onClick: () -> Unit,
 ) {
     val palette = LocalLowindexPalette.current
-    Box(
+    Column(
         modifier = Modifier
-            .defaultMinSize(minWidth = 44.dp, minHeight = 48.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clickable(role = Role.Tab) { onClick() }
             .semantics { selected = active }
             .padding(horizontal = 8.dp),
-        contentAlignment = Alignment.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                textDecoration = if (active && !accentWhenActive) TextDecoration.Underline else TextDecoration.None,
-            ),
-            color = when {
-                active && accentWhenActive -> palette.accent
-                active -> palette.ink
-                else -> palette.inkSecondary
-            },
+            style = MaterialTheme.typography.labelMedium,
+            color = if (active) palette.ink else palette.inkSecondary,
+        )
+        Spacer(Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .width(18.dp)
+                .height(2.dp)
+                .background(if (active) palette.accent else palette.background),
         )
     }
 }
 
 @Composable
-private fun LedgerRow(left: String, right: String) {
+private fun LedgerRow(left: String, right: String, monoLabel: Boolean = false) {
     val palette = LocalLowindexPalette.current
     Row(
         modifier = Modifier
@@ -535,7 +544,7 @@ private fun LedgerRow(left: String, right: String) {
     ) {
         Text(
             text = left,
-            style = MaterialTheme.typography.labelMedium,
+            style = if (monoLabel) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium,
             color = palette.ink,
         )
         Text(

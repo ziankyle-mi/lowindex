@@ -55,6 +55,10 @@ object WikiArticleCleaner {
     private val editTextRegex = Regex("\\[\\s*edit\\s*]", RegexOption.IGNORE_CASE)
     private val htmlTagRegex = Regex("(?is)<[^>]+>")
     private val whitespaceRegex = Regex("\\s+")
+    private val punctSpaceRegex = Regex("\\s+([,.;:!?])")
+    private val openParenRegex = Regex("([(\\[{])\\s+")
+    private val closeParenRegex = Regex("\\s+([)\\]}])")
+    private val isoDupDateRegex = Regex("\\s*\\(\\s*\\d{4}-\\d{2}-\\d{2}\\s*\\)")
     private val sentenceSplitRegex = Regex("(?<=[.!?])\\s+(?=[A-Z0-9\"'(])")
 
     private val headingRegex = Regex("(?is)<(h[23])[^>]*>(.*?)</\\1>")
@@ -91,7 +95,12 @@ object WikiArticleCleaner {
         val decoded = decodeHtmlEntities(noTags)
         val noCitations = citationBracketRegex.replace(decoded, "")
         val noEdit = editTextRegex.replace(noCitations, "")
-        return whitespaceRegex.replace(noEdit.replace("\u00a0", " ").replace("\u200b", ""), " ").trim()
+        var out = whitespaceRegex.replace(noEdit.replace("\u00a0", " ").replace("\u200b", ""), " ").trim()
+        out = isoDupDateRegex.replace(out, "")
+        out = punctSpaceRegex.replace(out, "$1")
+        out = openParenRegex.replace(out, "$1")
+        out = closeParenRegex.replace(out, "$1")
+        return whitespaceRegex.replace(out, " ").trim()
     }
 
     fun firstSentence(text: String, maxLen: Int = 240): String {
@@ -145,11 +154,14 @@ object WikiArticleCleaner {
                 val label = cleanText(th)
                 val value = cleanText(td)
                 if (label.isNotEmpty() && value.isNotEmpty() && label.length <= 48 && value.length <= 220) {
-                    if (label.lowercase(Locale.ROOT) !in setOf("signature", "website")) {
+                    val low = label.lowercase(Locale.ROOT)
+                    if (low !in setOf("signature", "website", "preceded by", "succeeded by") &&
+                        infobox.none { it.label.equals(label, ignoreCase = true) }
+                    ) {
                         infobox.add(InfoboxRow(label, value))
                     }
                 }
-                if (infobox.size >= 12) break
+                if (infobox.size >= 10) break
             }
             html = html.removeRange(infoboxMatch.range)
         }
